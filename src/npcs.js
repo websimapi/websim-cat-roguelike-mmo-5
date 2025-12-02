@@ -1,6 +1,8 @@
-import { localPlayer } from './player.js';
+import { localPlayer, triggerHit } from './player.js';
 
 export function updateNPCs(dt, state) {
+    if (state.inAlternateArea) return; // Disable Shop NPCs in Lava Mode
+
     state.npcs.forEach(npc => {
         let closestDist = Infinity;
         let targetPlayer = null;
@@ -72,6 +74,45 @@ export function updateNPCs(dt, state) {
                     }
                 }
             }
+        }
+    });
+}
+
+export function updateMonsters(dt, state) {
+    // Determine target (Local Player only for now in this simple implementation)
+    const target = localPlayer;
+    if (!target) return;
+
+    state.monsters.forEach(m => {
+        // Simple Chase AI
+        const dx = target.x - m.x;
+        const dy = target.y - m.y;
+        const dist = Math.hypot(dx, dy);
+        
+        // Movement
+        if (dist > 0.8) {
+            m.x += (dx / dist) * m.speed * dt;
+            m.y += (dy / dist) * m.speed * dt;
+            m.isMoving = true;
+        } else {
+            m.isMoving = false;
+            // Attack logic (Touch damage)
+            if (dist < 0.8) {
+               // Only apply hit if player isn't already in hit anim? 
+               // For simplicity, just push player
+               // In a real game we'd have HP. Here we just knock them around.
+               // Or trigger a hit anim on the player
+               if (!target.hitAnim && Math.random() < 0.05) { // Random chance to hit per frame to avoid stunlock
+                   triggerHit(target, dx, dy);
+               }
+            }
+        }
+
+        // Facing
+        if (Math.abs(dx) > Math.abs(dy)) {
+            m.facing = dx > 0 ? 'right' : 'left';
+        } else {
+            m.facing = dy > 0 ? 'down' : 'up';
         }
     });
 }

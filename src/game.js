@@ -7,7 +7,7 @@ import { ASSETS, loadAssets, playSound } from './assets.js';
 import { interactWithNPC } from './ai.js';
 
 import { initPlayerLogic, updateLocalPlayer, updatePeers, localPlayer, triggerHit, spawnProjectile } from './player.js';
-import { updateNPCs } from './npcs.js';
+import { updateNPCs, updateMonsters } from './npcs.js';
 import { updateProjectiles } from './projectiles.js';
 import { initGameLoop } from './game-loop.js';
 
@@ -32,11 +32,14 @@ export const state = {
             patrolBounds: { x1: 2.5, x2: 6.5, y1: 4.5, y2: 6.5 }
         }
     ],
+    monsters: [],
     projectiles: [],
     myId: null,
     lastUpdate: 0,
     time: 1440 * 0.25, // Start at Sunrise (0.25 of 1440)
-    inAlternateArea: false
+    inAlternateArea: false,
+    wave: 0,
+    waveTimer: 0
 };
 
 // Local player object (moved to player.js, exported)
@@ -114,6 +117,7 @@ async function init() {
         updateLocalPlayer,
         updatePeers,
         updateNPCs,
+        updateMonsters,
         updateProjectiles
     });
 }

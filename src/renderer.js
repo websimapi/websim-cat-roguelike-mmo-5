@@ -136,6 +136,7 @@ export class Renderer {
 
         // Add NPCs, Players, Projectiles
         gameState.npcs.forEach(npc => addToBucket('npc', npc));
+        gameState.monsters.forEach(m => addToBucket('monster', m)); // Add monsters
         Object.values(gameState.players).forEach(p => addToBucket('player', p));
         gameState.projectiles.forEach(p => addToBucket('projectile', p));
 
@@ -208,7 +209,8 @@ export class Renderer {
         
         for (let y = 0; y < CONFIG.GRID_H; y++) {
             // A. Draw Shop (Base at row 3) - Drawn BEFORE Entities so Player stands in front
-            if (y === 3) {
+            // Only draw shop if NOT in alternate area
+            if (y === 3 && !gameState.inAlternateArea) {
                 const shopPos = this.gridToScreen(3, 2, camX, camY);
                 ctx.drawImage(ASSETS.shop, shopPos.x, shopPos.y, tileSize * 3, tileSize * 2);
             }
@@ -221,7 +223,7 @@ export class Renderer {
                     this.drawProjectile(ctx, item.obj, camX, camY, tileSize);
                 } else {
                     const pos = this.gridToScreen(item.obj.x - 0.5, item.obj.y - 0.5, camX, camY);
-                    drawCharacter(ctx, item.obj, pos.x, pos.y, tileSize, item.type === 'npc');
+                    drawCharacter(ctx, item.obj, pos.x, pos.y, tileSize, item.type === 'npc', false, item.type === 'monster');
                 }
             });
 
@@ -273,22 +275,23 @@ export class Renderer {
             this.shadowCtx.fillStyle = '#000000';
 
             // 1. Draw Shop Shadow First
-            const shopPos = this.gridToScreen(3, 2, camX, camY);
-            this.shadowCtx.save();
-            this.shadowCtx.translate(shopPos.x + tileSize * 1.5, shopPos.y + tileSize * 2);
-            this.shadowCtx.transform(1, 0, -sx, -sy, 0, 0);
-            this.shadowCtx.filter = 'brightness(0)';
-            this.shadowCtx.drawImage(ASSETS.shop, -tileSize * 1.5, -tileSize * 2, tileSize * 3, tileSize * 2);
-            this.shadowCtx.restore();
+            if (!gameState.inAlternateArea) {
+                const shopPos = this.gridToScreen(3, 2, camX, camY);
+                this.shadowCtx.save();
+                this.shadowCtx.translate(shopPos.x + tileSize * 1.5, shopPos.y + tileSize * 2);
+                this.shadowCtx.transform(1, 0, -sx, -sy, 0, 0);
+                this.shadowCtx.filter = 'brightness(0)';
+                this.shadowCtx.drawImage(ASSETS.shop, -tileSize * 1.5, -tileSize * 2, tileSize * 3, tileSize * 2);
+                this.shadowCtx.restore();
 
-            // 2. Mask out the Shop Body (So the shop's own shadow doesn't cover the shop)
-            // We use destination-out to erase the shadow buffer where the shop sprite sits
-            this.shadowCtx.globalCompositeOperation = 'destination-out';
-            this.shadowCtx.drawImage(ASSETS.shop, shopPos.x, shopPos.y, tileSize * 3, tileSize * 2);
-            this.shadowCtx.globalCompositeOperation = 'source-over';
+                // 2. Mask out the Shop Body
+                this.shadowCtx.globalCompositeOperation = 'destination-out';
+                this.shadowCtx.drawImage(ASSETS.shop, shopPos.x, shopPos.y, tileSize * 3, tileSize * 2);
+                this.shadowCtx.globalCompositeOperation = 'source-over';
+            }
 
             // 3. Draw Entity Shadows (Drawn AFTER masking, so players CAN cast shadows onto the shop)
-            const allEntities = [...gameState.npcs, ...Object.values(gameState.players)];
+            const allEntities = [...gameState.npcs, ...gameState.monsters, ...Object.values(gameState.players)];
             allEntities.forEach(entity => {
                 const pos = this.gridToScreen(entity.x - 0.5, entity.y - 0.5, camX, camY);
                 if (pos.x < -tileSize || pos.x > width + tileSize || pos.y < -tileSize || pos.y > height + tileSize) return;
@@ -300,7 +303,7 @@ export class Renderer {
                 
                 this.shadowCtx.translate(cx, pivotY);
                 this.shadowCtx.transform(1, 0, -sx, -sy, 0, 0);
-                drawCharacter(this.shadowCtx, entity, -tileSize/2, -feetOffset, tileSize, entity.id?.startsWith('npc'), true);
+                drawCharacter(this.shadowCtx, entity, -tileSize/2, -feetOffset, tileSize, entity.id?.startsWith('npc'), true, entity.type === 'monster');
                 this.shadowCtx.restore();
             });
 

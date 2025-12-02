@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 
-export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) {
+export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false, isMonster = false) {
     let cx = x + size / 2;
     let cy = y + size / 2;
     const scale = size / 32;
@@ -128,6 +128,8 @@ export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) 
     let hue = 0;
     if (isNpc) {
         hue = 200; // Blueish for NPC
+    } else if (isMonster) {
+        hue = 0; // Red for Monsters
     } else {
         // Simple hash for color consistency
         let hash = 0;
@@ -190,8 +192,14 @@ export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) 
         setFill(`hsl(${hue}, 70%, 80%)`);
         drawDetailedPaw(handRX, handRY, 4 * scale);
 
-        // Gun
-        if (!isNpc) drawGun(ctx, handRX, handRY, entity.aimAngle || 0, scale, cooldown, isShadow);
+        // Gun or Sword
+        if (!isNpc) {
+            if (isMonster) {
+                drawSword(ctx, handRX, handRY, 0, scale, isShadow);
+            } else {
+                drawGun(ctx, handRX, handRY, entity.aimAngle || 0, scale, cooldown, isShadow);
+            }
+        }
     }
 
     // Body (Main Head/Torso) - Draw SECOND (Middle Z-Index)
@@ -291,12 +299,19 @@ export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) 
         setFill(`hsl(${hue}, 70%, 80%)`);
         drawDetailedPaw(handRX, handRY, 4 * scale);
 
-        // Gun
-        if (!isNpc) drawGun(ctx, handRX, handRY, entity.aimAngle || 0, scale, cooldown, isShadow);
+        // Gun or Sword
+        if (!isNpc) {
+            if (isMonster) {
+                // Determine rough angle for sword if needed, or just hold it
+                drawSword(ctx, handRX, handRY, 0, scale, isShadow);
+            } else {
+                drawGun(ctx, handRX, handRY, entity.aimAngle || 0, scale, cooldown, isShadow);
+            }
+        }
     }
 
     // Name tag
-    if (!isNpc && entity.username && !isShadow) {
+    if (!isNpc && !isMonster && entity.username && !isShadow) {
         ctx.fillStyle = 'white';
         ctx.font = '12px Arial';
         ctx.textAlign = 'center';
@@ -305,7 +320,7 @@ export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) 
     } 
 
     // Interaction Indicator
-    if (isNpc && entity.canTalk && !isShadow) {
+    if (isNpc && !isMonster && entity.canTalk && !isShadow) {
         ctx.fillStyle = 'yellow';
         ctx.font = 'bold 20px Arial';
         ctx.textAlign = 'center';
@@ -313,6 +328,44 @@ export function drawCharacter(ctx, entity, x, y, size, isNpc, isShadow = false) 
     }
 
     ctx.restore(); 
+}
+
+function drawSword(ctx, x, y, angle, scale, isShadow = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Fixed sword position for now, pointing up/diagonal
+    ctx.rotate(-Math.PI / 4);
+
+    if (isShadow) {
+        ctx.fillRect(-1 * scale, -10 * scale, 2 * scale, 12 * scale); // Blade
+        ctx.fillRect(-3 * scale, 0, 6 * scale, 2 * scale); // Guard
+        ctx.restore();
+        return;
+    }
+
+    // Hilt
+    ctx.fillStyle = '#654321';
+    ctx.fillRect(-1 * scale, 2 * scale, 2 * scale, 3 * scale);
+
+    // Guard
+    ctx.fillStyle = '#C0C0C0';
+    ctx.fillRect(-3 * scale, 0, 6 * scale, 2 * scale);
+
+    // Blade
+    ctx.fillStyle = '#E0E0E0';
+    ctx.beginPath();
+    ctx.moveTo(-1 * scale, 0);
+    ctx.lineTo(-1 * scale, -10 * scale);
+    ctx.lineTo(0, -12 * scale); // Tip
+    ctx.lineTo(1 * scale, -10 * scale);
+    ctx.lineTo(1 * scale, 0);
+    ctx.fill();
+
+    // Fuller (Blood groove)
+    ctx.fillStyle = '#A0A0A0';
+    ctx.fillRect(-0.3 * scale, -9 * scale, 0.6 * scale, 8 * scale);
+
+    ctx.restore();
 }
 
 function drawGun(ctx, x, y, angle, scale, cooldown = 1, isShadow = false) {

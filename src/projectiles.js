@@ -33,11 +33,34 @@ export function updateProjectiles(dt, state) {
 
             if (p.life > 0) {
                 for (const npc of state.npcs) {
+                    // Skip shop NPC collision if hidden
+                    if (state.inAlternateArea) break;
+                    
                     const dx = npc.x - p.x;
                     const dy = npc.y - p.y;
                     if (dx*dx + dy*dy < hitRadius*hitRadius) {
                         triggerHit(npc, p.dx, p.dy);
                         p.life = 0;
+                        break;
+                    }
+                }
+            }
+
+            // Monster Collision
+            if (p.life > 0 && state.monsters) {
+                for (let j = state.monsters.length - 1; j >= 0; j--) {
+                    const m = state.monsters[j];
+                    const dx = m.x - p.x;
+                    const dy = m.y - p.y;
+                    if (dx*dx + dy*dy < hitRadius*hitRadius) {
+                        triggerHit(m, p.dx, p.dy);
+                        p.life = 0;
+                        
+                        // Damage Monster
+                        m.hp -= 10;
+                        if (m.hp <= 0) {
+                            state.monsters.splice(j, 1);
+                        }
                         break;
                     }
                 }

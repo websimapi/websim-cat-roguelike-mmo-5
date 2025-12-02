@@ -7,8 +7,11 @@ export function initGameLoop({ room, state: stateObj, renderer, updateLocalPlaye
 
     function gameLoop(timestamp) {
         if (!lastTime) lastTime = timestamp;
-        const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+        let dt = (timestamp - lastTime) / 1000;
         lastTime = timestamp;
+        
+        // Prevent huge dt on first frame or tab switch
+        if (dt > 0.1) dt = 0.1;
 
         // Progress time
         stateObj.time = (stateObj.time + dt) % (stateObj.CONFIG?.DAY_LENGTH || 1440);

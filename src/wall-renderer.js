@@ -1,38 +1,6 @@
 import { CONFIG, MAP_DATA } from './config.js';
 import { ASSETS } from './assets.js';
 
-export function getWallTopRect(x, y, camX, camY) {
-    const tileSize = CONFIG.TILE_SIZE * CONFIG.SCALE;
-    // Basic screen position
-    const centerScreenX = renderer.canvas.width / 2;
-    const centerScreenY = renderer.canvas.height / 2;
-    const pos = {
-        x: centerScreenX + (x - camX) * tileSize,
-        y: centerScreenY + (y - camY) * tileSize
-    };
-
-    const shearX = (x - camX) * 1.5; 
-    const shear = shearX * (tileSize / 32);
-    
-    const topX = pos.x + shear;
-    const topY = pos.y - tileSize;
-
-    const shearPerTile = 1.5 * (tileSize / 32);
-    const gapFix = Math.ceil(Math.abs(shearPerTile)) + 2;
-
-    let drawWidth = tileSize;
-    if (x < CONFIG.GRID_W - 1 && MAP_DATA[y] && MAP_DATA[y][x+1] === 1) {
-        drawWidth = tileSize + gapFix;
-    }
-
-    return { x: topX, y: topY, w: drawWidth, h: tileSize };
-}
-
-// Helper to access renderer from the pure calculation if needed, 
-// but actually we should pass renderer context or canvas dims. 
-// Refactoring to take the renderer instance or assume screen calc logic.
-// Better: just export the logic and let caller pass canvas dims or the position.
-
 export function getWallTopRenderInfo(x, y, camX, camY, canvasWidth, canvasHeight) {
     const tileSize = CONFIG.TILE_SIZE * CONFIG.SCALE;
     const centerScreenX = canvasWidth / 2;

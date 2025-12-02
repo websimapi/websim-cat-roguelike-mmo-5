@@ -259,28 +259,6 @@ export class Renderer {
                     const isBottomGate = (x === gateX && y === CONFIG.GRID_H - 1);
 
                     drawWall(this, x, y, camX, camY);
-
-                    // 1. Side Gate Floor Indicator (Glow)
-                    if (isLeftGate || isRightGate) {
-                         const dist = Math.abs(x - camX);
-                         const intensity = Math.max(0.3, 1.2 - dist / 10);
-                         
-                         ctx.save();
-                         const gX = isLeftGate ? pos.x + tileSize : pos.x;
-                         const gY = pos.y + tileSize / 2;
-                         
-                         // Guard against non-finite values to avoid canvas errors
-                         if (Number.isFinite(gX) && Number.isFinite(gY) && Number.isFinite(tileSize)) {
-                             const gradient = ctx.createRadialGradient(gX, gY, 1, gX, gY, tileSize * 2.5);
-                             gradient.addColorStop(0, `rgba(200, 230, 255, ${0.4 * intensity})`);
-                             gradient.addColorStop(0.5, `rgba(100, 200, 255, ${0.1 * intensity})`);
-                             gradient.addColorStop(1, 'rgba(0,0,0,0)');
-                             
-                             ctx.fillStyle = gradient;
-                             ctx.fillRect(pos.x - tileSize*2, pos.y - tileSize, tileSize * 5, tileSize * 3);
-                         }
-                         ctx.restore();
-                    }
                 }
             }
         }
